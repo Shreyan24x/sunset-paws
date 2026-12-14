@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#3b2358">
+  <title>Sunset Paws — Rooftop Free Kicks</title>
+  <style>
+:root {
+  --plum: #3b2358; --rose: #ff6f91; --peach: #ffb37b; --cream: #fff4e3; --gold: #ffd166; --mint: #9be7c4;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body {
+  height: 100%; overflow: hidden; overscroll-behavior: none;
+  background: linear-gradient(#2a1a47, #6b3a6e 60%, #c9667a);
+  font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif;
+  color: var(--cream); user-select: none; -webkit-user-select: none;
+}
+#app { height: 100vh; height: 100dvh; display: flex; justify-content: center; align-items: center; gap: 24px; }
+#stage { position: relative; width: 100%; height: 100%; overflow: hidden; }
+#game { display: block; width: 100%; height: 100%; touch-action: none; }
+.hidden { display: none !important; }
+
+#hud {
+  position: absolute; inset: 0 0 auto 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  padding: calc(10px + env(safe-area-inset-top)) 10px 0; pointer-events: none;
+}
+#hud button { pointer-events: auto; }
+.pill { background: rgba(43, 22, 70, .68); border-radius: 14px; padding: 4px 12px; min-width: 66px; }
+.pill small { display: block; font-size: 10px; font-weight: 800; letter-spacing: 1px; color: var(--peach); }
+.pill b { font-size: 19px; }
+.pill.center { text-align: center; }
+#hud-extra { width: 100%; display: flex; justify-content: space-between; font-weight: 800; font-size: 13px; text-shadow: 0 1px 4px #2a1a47; }
+#hud-combo { color: var(--gold); min-width: 70px; }
+#hud-powers { font-size: 18px; min-width: 70px; text-align: right; }
+
+button {
+  font: inherit; font-weight: 800; font-size: 16px; color: var(--plum); background: var(--cream);
+  border: 0; border-radius: 999px; padding: 12px 20px; width: min(250px, 100%); cursor: pointer;
+  box-shadow: 0 4px 0 rgba(30, 10, 50, .35); flex-shrink: 0;
+}
+button:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(30, 10, 50, .35); }
+button.big { background: linear-gradient(var(--gold), #ffb14e); font-size: 20px; }
+button.ghost { background: rgba(255, 244, 227, .16); color: var(--cream); box-shadow: none; }
+button.round { width: 40px; height: 40px; padding: 0; font-size: 12px; }
+
+.screen {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center;
+  gap: 12px; padding: 24px; text-align: center; overflow-y: auto;
+  background: rgba(46, 22, 74, .62); backdrop-filter: blur(3px);
+}
+#screen-menu { background: linear-gradient(rgba(46,22,74,.55), rgba(46,22,74,.15) 45%, rgba(46,22,74,.7)); }
+h1 { font-size: 64px; line-height: .92; color: var(--cream); text-shadow: 0 5px 0 var(--rose), 0 10px 24px #2a1a47; }
+.tag { font-weight: 800; color: var(--gold); margin-bottom: 24px; }
+.screen h2 { font-size: 30px; text-shadow: 0 3px 0 var(--rose); }
+.card { background: rgba(43, 22, 70, .82); border-radius: 18px; padding: 16px; width: min(320px, 100%); line-height: 1.45; font-size: 14px; }
+.card p + p { margin-top: 10px; }
+
+#level-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(320px, 100%); }
+#level-grid button { width: 100%; border-radius: 18px; padding: 10px 6px; font-size: 13px; }
+#level-grid button b { display: block; font-size: 24px; }
+#level-grid button:disabled { opacity: .4; cursor: default; }
+#level-grid em { display: block; font-style: normal; color: #e79a1f; font-size: 15px; }
+
+#power-list { display: flex; flex-direction: column; gap: 10px; width: min(320px, 100%); }
+#power-list button { width: 100%; border-radius: 18px; display: flex; gap: 14px; align-items: center; text-align: left; }
+#power-list button span { font-size: 30px; }
+#power-list small { display: block; font-weight: 600; font-size: 13px; }
+
+#result-stars { font-size: 46px; color: var(--gold); letter-spacing: 6px; }
+#result-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#result-stats div b { display: block; font-size: 24px; color: var(--gold); }
+
+#banner { position: absolute; left: 0; right: 0; top: 46%; text-align: center; pointer-events: none; animation: pop .35s ease-out; text-shadow: 0 3px 0 var(--plum), 0 0 14px var(--plum); }
+#banner h2 { font-size: 52px; color: var(--gold); }
+#banner.miss h2 { color: var(--rose); font-size: 40px; }
+#banner p { font-size: 20px; font-weight: 800; }
+#banner span { font-size: 13px; font-weight: 800; color: var(--mint); }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.12); } to { transform: scale(1); opacity: 1; } }
+
+#hint {
+  position: absolute; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  background: rgba(43, 22, 70, .75); padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  width: max-content; max-width: 92%; text-align: center; pointer-events: none;
+}
+
+/* Side panel with radar: only for a mouse on a wide screen */
+#side { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  #stage { width: min(100vw, 56.25vh); }
+  #game { cursor: crosshair; }
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 760px) {
+  #stage { height: min(100vh, 900px); width: calc(min(100vh, 900px) * .5625); border-radius: 22px; box-shadow: 0 20px 60px rgba(20, 5, 40, .5); }
+  #side { display: flex; flex-direction: column; gap: 12px; width: 240px; }
+  #radar { border-radius: 16px; background: rgba(43, 22, 70, .85); width: 240px; height: 320px; }
+  #side ul { list-style: none; font-size: 13px; line-height: 2; }
+  kbd { background: rgba(255, 244, 227, .18); border-radius: 6px; padding: 2px 7px; margin-right: 3px; font: 700 12px monospace; }
+  #bend { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 800; }
+  #bend div { position: relative; flex: 1; height: 8px; border-radius: 8px; background: rgba(43, 22, 70, .85); }
+  #bend i { position: absolute; top: -4px; left: 50%; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--gold); }
+}
+</style>
+</head>
+<body>
+  <main id="app">
+    <section id="stage">
+      <canvas id="game" aria-label="Free kick game"></canvas>
+
+      <header id="hud" class="hidden">
+        <button class="round" id="btn-pause" aria-label="Pause">❚❚</button>
+        <div class="pill"><small id="hud-level">LEVEL 1</small><b id="hud-score">0</b></div>
+        <div class="pill center"><small>GOALS</small><b id="hud-goals">0/2</b></div>
+        <div class="pill center"><small>KICKS</small><b id="hud-kicks">5</b></div>
+        <div id="hud-extra"><span id="hud-combo"></span><span id="hud-wind"></span><span id="hud-powers"></span></div>
+      </header>
+
+      <div id="hint" class="hidden"></div>
+      <div id="banner" class="hidden"><h2></h2><p></p><span></span></div>
+
+      <div class="screen" id="screen-menu">
+        <h1>Sunset<br>Paws</h1>
+        <p class="tag">Rooftop free kicks</p>
+        <button class="big" data-action="play">Play</button>
+        <button data-action="levels">Levels</button>
+        <button data-action="help">How to play</button>
+        <button data-action="sound" class="ghost sound-label">Sound: on</button>
+      </div>
+
+      <div class="screen hidden" id="screen-levels">
+        <h2>Levels</h2>
+        <div id="level-grid"></div>
+        <button data-action="menu" class="ghost">Back</button>
+      </div>
+
+      <div class="screen hidden" id="screen-help">
+        <h2>How to play</h2>
+        <div class="card">
+          <p><b>Phone:</b> swipe from the ball to where you want to shoot. Bow your swipe left or right to bend it. The dotted line shows the path. Drag back to the ball to cancel.</p>
+          <p><b>Laptop:</b> point with the mouse, scroll (or press A / D) to bend, click (or Space) to kick. The radar shows the top view.</p>
+          <p>Score the goals needed before your kicks run out. Goals in a row raise your combo. Every 3 goals you pick a power-up.</p>
+        </div>
+        <button data-action="menu" class="ghost">Back</button>
+      </div>
+
+      <div class="screen hidden" id="screen-power">
+        <h2>Pick a power-up</h2>
+        <div id="power-list"></div>
+      </div>
+
+      <div class="screen hidden" id="screen-pause">
+        <h2>Paused</h2>
+        <button class="big" data-action="resume">Resume</button>
+        <button data-action="retry">Restart level</button>
+        <button data-action="sound" class="ghost sound-label">Sound: on</button>
+        <button data-action="menu" class="ghost">Menu</button>
+      </div>
+
+      <div class="screen hidden" id="screen-result">
+        <h2 id="result-title"></h2>
+        <div id="result-stars"></div>
+        <div class="card" id="result-stats"></div>
+        <button class="big" data-action="next" id="btn-next">Next level</button>
+        <button data-action="retry">Replay level</button>
+        <button data-action="menu" class="ghost">Menu</button>
+      </div>
+    </section>
+
+    <aside id="side">
+      <h3>Radar</h3>
+      <canvas id="radar" width="240" height="320"></canvas>
+      <div id="bend"><span>Bend</span><div><i id="bend-dot"></i></div></div>
+      <ul>
+        <li><kbd>Mouse</kbd> aim</li>
+        <li><kbd>Wheel</kbd> or <kbd>A</kbd><kbd>D</kbd> bend</li>
+        <li><kbd>Right click</kbd> straighten</li>
+        <li><kbd>Click</kbd> or <kbd>Space</kbd> kick</li>
+      </ul>
+    </aside>
+  </main>
+
+  <!-- Plain scripts (no modules) so the game runs by double-clicking this file -->
+  <script>
+/* Level and power-up data. Edit numbers here to change difficulty.
+   Distances are in metres. Wall: n = penguins, x = centre, jump = hop height, slide = sideways travel.
+   Keeper: speed = dive speed, pace = side-to-side travel, react = seconds before diving. */
+(function (root) {
+  const LEVELS = [
+    { name: 'First Kick',     goals: 2, kicks: 5, wall: null,
+      keeper: { speed: 1.2, pace: 0,   react: .50 } },
+    { name: 'Meet the Wall',  goals: 3, kicks: 6, wall: { n: 2, x: -0.6, jump: 0,   slide: 0 },
+      keeper: { speed: 1.6, pace: 0,   react: .45 } },
+    { name: 'Pacing Paws',    goals: 3, kicks: 6, wall: { n: 2, x: 0.6,  jump: 0,   slide: 0 },
+      keeper: { speed: 1.8, pace: 1.4, react: .42 } },
+    { name: 'Happy Hops',     goals: 3, kicks: 6, wall: { n: 3, x: -0.6, jump: .35, slide: 0 },
+      keeper: { speed: 2.0, pace: 1.0, react: .40 }, target: true },
+    { name: 'Waddle Wall',    goals: 3, kicks: 6, wall: { n: 3, x: 0,    jump: 0,   slide: 1.3 },
+      keeper: { speed: 2.1, pace: 1.4, react: .38 }, target: true },
+    { name: 'Golden Hoop',    goals: 4, kicks: 7, wall: { n: 3, x: 0.5,  jump: .35, slide: 0 },
+      keeper: { speed: 2.3, pace: 1.6, react: .36 }, target: true, ring: true },
+    { name: 'Evening Breeze', goals: 4, kicks: 7, wall: { n: 3, x: -0.5, jump: .3,  slide: .6 },
+      keeper: { speed: 2.4, pace: 1.6, react: .34 }, ring: true, wind: 1.0 },
+    { name: 'Sunset Final',   goals: 5, kicks: 8, wall: { n: 4, x: 0,    jump: .35, slide: 1.0 },
+      keeper: { speed: 2.6, pace: 1.8, react: .32 }, target: true, ring: true, wind: 1.3 }
+  ];
+
+  const POWERS = [
+    { id: 'lucky',   icon: '🌟', name: 'Lucky Star',  text: 'Targets and hoops score double' },
+    { id: 'cushion', icon: '🧸', name: 'Soft Landing', text: 'Your next miss keeps the combo' },
+    { id: 'sparks',  icon: '✨', name: 'Twin Sparks', text: 'Your next goal scores x2' },
+    { id: 'paws',    icon: '🐾', name: 'Hot Paws',    text: 'Every 5th goal scores x3' },
+    { id: 'nap',     icon: '💤', name: 'Penguin Nap', text: 'Walls lose a penguin and hop lower' },
+    { id: 'fish',    icon: '🐟', name: 'Fish Snack',  text: 'Cat keeper dives slower' },
+    { id: 'spare',   icon: '🧶', name: 'Spare Ball',  text: 'One extra kick right now' }
+  ];
+
+  root.LEVELS = LEVELS;
+  root.POWERS = POWERS;
+  if (typeof module !== 'undefined') module.exports = { LEVELS, POWERS };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+  <script>
+/* Pure game maths: ball flight, wall, keeper and the result of a kick. No drawing here.
+   Axes: x = left/right, y = height, z = distance from the ball towards the goal. */
+(function (root) {
+  const P = {
+    GOAL_Z: 16, GOAL_W: 7, GOAL_H: 2.6, WALL_Z: 7.4, BALL_R: 0.19,
+    FLIGHT: 1.15, ARC: 1.0, PENGUIN_W: 0.52, PENGUIN_H: 1.45, MAX_BEND: 3
+  };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  /* aim = {x, y, bend}. At t=1 the ball is at (aim.x + wind, aim.y). */
+  P.ballAt = function (aim, wind, t) {
+    const hump = 4 * t * (1 - t);
+    return {
+      x: aim.x * t + aim.bend * hump + wind * t * t,
+      y: P.BALL_R * (1 - t) + aim.y * t + P.ARC * hump,
+      z: P.GOAL_Z * t
+    };
+  };
+
+  /* Forgiving aim: a shot that would just miss the frame is nudged inside. */
+  P.assist = function (aim, wind) {
+    const half = P.GOAL_W / 2 - P.BALL_R - 0.05, top = P.GOAL_H - P.BALL_R - 0.05;
+    let endX = aim.x + wind, y = Math.max(aim.y, P.BALL_R);
+    if (Math.abs(endX) > half && Math.abs(endX) < half + 0.55) endX = Math.sign(endX) * half;
+    if (y > top && y < top + 0.45) y = top;
+    return { x: endX - wind, y, bend: clamp(aim.bend, -P.MAX_BEND, P.MAX_BEND) };
+  };
+
+  /* Where the wall penguins stand at a given clock time */
+  P.wallAt = function (level, mods, time) {
+    const w = level.wall;
+    if (!w) return [];
+    const n = Math.max(1, w.n - (mods.nap ? 1 : 0));
+    const centre = w.x + w.slide * Math.sin(time * 1.1);
+    return Array.from({ length: n }, (_, i) => centre + (i - (n - 1) / 2) * P.PENGUIN_W);
+  };
+
+  P.jumpAt = function (level, mods, t) {
+    if (!level.wall) return 0;
+    const h = level.wall.jump * (mods.nap ? 0.4 : 1);
+    return h * Math.max(0, Math.sin(Math.PI * clamp(t / 0.85, 0, 1)));
+  };
+
+  P.keeperIdle = (level, time) => level.keeper.pace * Math.sin(time * 1.25);
+
+  /* The keeper first guesses from the ball's starting direction, then corrects late.
+     That is why a bending shot can fool him. */
+  P.stepKeeper = function (level, mods, keeper, aim, wind, t, dt) {
+    if (t * P.FLIGHT < level.keeper.react) return;
+    const speed = level.keeper.speed * (mods.fish ? 0.65 : 1);
+    const end = P.ballAt(aim, wind, 1);
+    const guess = t < 0.6 ? end.x + aim.bend * 1.6 : end.x;
+    const move = (from, to) => from + clamp(to - from, -speed * dt, speed * dt);
+    keeper.x = move(keeper.x, clamp(guess, -2.9, 2.9));
+    keeper.y = move(keeper.y, clamp(end.y, 0.7, 1.7));
+  };
+
+  P.wallHit = function (level, mods, aim, wind, time) {
+    const t = P.WALL_Z / P.GOAL_Z, b = P.ballAt(aim, wind, t);
+    const top = P.PENGUIN_H + P.jumpAt(level, mods, t), bottom = P.jumpAt(level, mods, t) * 0.4;
+    return P.wallAt(level, mods, time).some(px =>
+      Math.abs(b.x - px) < P.PENGUIN_W / 2 + P.BALL_R * 0.5 && b.y - P.BALL_R * 0.5 < top && b.y > bottom - P.BALL_R);
+  };
+
+  /* Result when the ball reaches the goal line */
+  P.atGoalLine = function (aim, wind, keeper) {
+    const b = P.ballAt(aim, wind, 1), half = P.GOAL_W / 2;
+    const dx = Math.abs(b.x) - half, dy = b.y - P.GOAL_H;
+    if (dx > P.BALL_R || dy > P.BALL_R) return 'wide';
+    if (dx > -P.BALL_R * 0.6 || dy > -P.BALL_R * 0.6) return 'post';
+    const ex = (b.x - keeper.x) / 0.8, ey = (b.y - keeper.y) / 0.85;
+    return ex * ex + ey * ey < 1 ? 'save' : 'goal';
+  };
+
+  root.Physics = P;
+  if (typeof module !== 'undefined') module.exports = P;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+  <script>
+/* All sound is generated with the Web Audio API, so there are no audio files. */
+const Sound = (() => {
+  let ctx = null, on = true, timer = null, step = 0;
+  try { on = localStorage.getItem('paws-sound') !== 'off'; } catch (e) {}
+
+  function tone(freq, dur, type = 'sine', vol = .15, delay = 0, slide = 0) {
+    if (!ctx || !on) return;
+    const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + .015);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(ctx.destination);
+    o.start(t); o.stop(t + dur + .05);
+  }
+
+  /* A soft, slow loop of broken chords for the sunset mood */
+  const CHORDS = [[262, 330, 392, 494], [220, 262, 330, 392], [175, 262, 330, 349], [196, 247, 294, 392]];
+  function music() {
+    const chord = CHORDS[Math.floor(step / 8) % CHORDS.length];
+    tone(chord[[0, 2, 1, 3, 2, 1, 3, 2][step % 8]] * 2, .5, 'triangle', .025);
+    if (step % 8 === 0) tone(chord[0] / 2, 1.6, 'sine', .05);
+    step++;
+  }
+
+  return {
+    get on() { return on; },
+    unlock() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!ctx && AC) ctx = new AC();
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+      if (!timer) timer = setInterval(() => { if (!document.hidden) music(); }, 320);
+    },
+    toggle() { on = !on; try { localStorage.setItem('paws-sound', on ? 'on' : 'off'); } catch (e) {} },
+    kick() { tone(160, .14, 'sine', .4, 0, -100); },
+    goal() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .3, 'triangle', .18, i * .09)); },
+    save() { tone(700, .25, 'square', .06, 0, 500); tone(500, .3, 'sine', .15, .1, -200); },
+    thud() { tone(110, .2, 'square', .15, 0, -60); },
+    miss() { tone(330, .25, 'triangle', .15, 0, -80); tone(220, .4, 'triangle', .15, .18, -60); },
+    pick() { tone(880, .12, 'triangle', .15); tone(1320, .2, 'triangle', .12, .08); }
+  };
+})();
+</script>
+  <script>
+/* Everything drawn on the canvases. The world is projected into a simple 3D view. */
+const Render = (() => {
+  const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
+  const radar = document.getElementById('radar'), rx = radar.getContext('2d');
+  const CAM_BACK = 8, CAM_H = 3.2, FOCAL = 1011, W = 360;
+  let H = 700, horizon = 150, scale = 1, offX = 0, back = null;
+
+  function resize() {
+    const r = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = r.width * dpr; canvas.height = r.height * dpr;
+    scale = Math.min(r.width / W, r.height / 620);
+    offX = (r.width - W * scale) / 2;
+    H = r.height / scale;
+    horizon = H * 0.77 - FOCAL * (CAM_H - Physics.BALL_R) / CAM_BACK;
+    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * offX, 0);
+    back = null;
+  }
+
+  const project = (x, y, z) => {
+    const s = FOCAL / (z + CAM_BACK);
+    return { x: W / 2 + x * s, y: horizon + (CAM_H - y) * s, s };
+  };
+  const unprojectGoal = (sx, sy) => {
+    const s = FOCAL / (Physics.GOAL_Z + CAM_BACK);
+    return { x: (sx - W / 2) / s, y: CAM_H - (sy - horizon) / s };
+  };
+  const toLogical = (px, py) => {
+    const r = canvas.getBoundingClientRect();
+    return { x: (px - r.left - offX) / scale, y: (py - r.top) / scale };
+  };
+
+  /* ---------- small helpers ---------- */
+  function ellipse(c, x, y, a, b, fill, rot = 0) {
+    c.beginPath(); c.ellipse(x, y, a, b, rot, 0, Math.PI * 2); c.fillStyle = fill; c.fill();
+  }
+  function line(points, width, color) {
+    ctx.beginPath();
+    points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
+  }
+  const rand = i => { const v = Math.sin(i * 127.1) * 43758.5453; return v - Math.floor(v); };
+
+  /* ---------- background (drawn once, then reused) ---------- */
+  function makeBackground() {
+    const c = document.createElement('canvas');
+    c.width = canvas.width; c.height = canvas.height;
+    const g = c.getContext('2d');
+    g.setTransform(ctx.getTransform());
+    const left = -offX / scale - 2, width = W - left * 2;
+    const roof = horizon + 40;                       // back edge of the rooftop
+
+    const sky = g.createLinearGradient(0, 0, 0, roof);
+    sky.addColorStop(0, '#3b2a6b'); sky.addColorStop(.45, '#a14f86'); sky.addColorStop(.75, '#ff8c7a'); sky.addColorStop(1, '#ffd08a');
+    g.fillStyle = sky; g.fillRect(left, 0, width, roof);
+    for (let i = 0; i < 40; i++) ellipse(g, left + rand(i) * width, rand(i + 50) * horizon * .5, 1, 1, 'rgba(255,244,227,.7)');
+    ellipse(g, 270, horizon - 5, 70, 70, 'rgba(255,224,150,.25)');
+    ellipse(g, 270, horizon - 5, 44, 44, '#ffe29a');
+    [[60, horizon - 75, 1], [200, horizon - 110, .7], [320, horizon - 70, .8]].forEach(([x, y, k]) => {
+      [[0, 0, 26, 10], [20, 4, 20, 8], [-22, 4, 18, 7], [2, -7, 15, 10]].forEach(([dx, dy, a, b]) =>
+        ellipse(g, x + dx * k, y + dy * k, a * k, b * k, 'rgba(255,208,200,.55)'));
+    });
+    [['#8c4a7c', 75, 0], ['#5d3668', 50, 100]].forEach(([color, tall, seed]) => {
+      for (let x = left, i = seed; x < left + width; i++) {
+        const bw = 26 + rand(i) * 30, bh = 18 + rand(i + 7) * tall;
+        g.fillStyle = color; g.fillRect(x, roof - bh - 14, bw, bh + 14);
+        g.fillStyle = 'rgba(255,214,130,.75)';
+        for (let wy = roof - bh - 6; wy < roof - 22; wy += 11)
+          for (let wx = x + 5; wx < x + bw - 6; wx += 9)
+            if (rand(wx * 3 + wy) > .68) g.fillRect(wx, wy, 3, 4);
+        x += bw + 3;
+      }
+    });
+    /* parapet wall */
+    g.fillStyle = '#d97a74'; g.fillRect(left, roof - 16, width, 22);
+    g.fillStyle = '#f6b29a'; g.fillRect(left, roof - 20, width, 6);
+    /* floor */
+    const floor = g.createLinearGradient(0, roof, 0, H);
+    floor.addColorStop(0, '#3f8f7e'); floor.addColorStop(1, '#63b596');
+    g.fillStyle = floor; g.fillRect(left, roof + 6, width, H - roof);
+    const stripe = (z1, z2) => {
+      const a = project(0, 0, z1).y, b = project(0, 0, z2).y;
+      g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(left, b, width, a - b);
+    };
+    for (let z = -4; z < 20; z += 4) stripe(z, z + 2);
+    /* pitch lines */
+    g.strokeStyle = 'rgba(255,244,227,.75)'; g.lineWidth = 2;
+    const path = pts => { g.beginPath(); pts.forEach(([x, z], i) => { const p = project(x, 0, z); i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); }); g.stroke(); };
+    path([[-9, 16], [9, 16]]);
+    path([[-5.5, 16], [-5.5, 11], [5.5, 11], [5.5, 16]]);
+    const spot = project(0, 0, 0);
+    ellipse(g, spot.x, spot.y + 6, 24, 8, 'rgba(255,244,227,.55)');
+    /* potted plants */
+    [-4.9, 4.9].forEach((x, i) => {
+      const p = project(x, 0, 14.5), s = p.s / 45;
+      g.fillStyle = '#c85f5a'; g.fillRect(p.x - 9 * s, p.y - 16 * s, 18 * s, 16 * s);
+      [[0, -28, 11], [-9, -21, 8], [9, -22, 9]].forEach(([dx, dy, r]) => ellipse(g, p.x + dx * s, p.y + dy * s, r * s, r * s, '#2f7d62'));
+      ellipse(g, p.x + (i ? -3 : 3) * s, p.y - 32 * s, 3 * s, 3 * s, '#ff9fb2');
+    });
+    return c;
+  }
+
+  function fairyLights(time) {
+    const y0 = horizon - 130;
+    const pts = [];
+    for (let x = -20; x <= W + 20; x += 10) pts.push({ x, y: y0 + Math.sin((x + 20) / (W + 40) * Math.PI) * 24 });
+    line(pts, 1.2, '#2a1a47');
+    for (let i = 2; i < pts.length; i += 4) {
+      const a = .7 + .3 * Math.sin(time * 3 + i);
+      ellipse(ctx, pts[i].x, pts[i].y + 5, 8, 8, `rgba(255,220,130,${a * .25})`);
+      ellipse(ctx, pts[i].x, pts[i].y + 5, 3, 4, `rgba(255,230,160,${a})`);
+    }
+  }
+
+  function goal(shake) {
+    const P = Physics, half = P.GOAL_W / 2, z = P.GOAL_Z;
+    const at = (x, y, d = 0) => project(x, y, z + d);
+    const wob = () => shake ? (Math.random() - .5) * shake * 8 : 0;
+    ctx.save();
+    for (let x = -half; x <= half + .01; x += P.GOAL_W / 18) {
+      const a = at(x, P.GOAL_H), b = at(x * .96, 0, 1.6);
+      line([a, { x: (a.x + b.x) / 2 + wob(), y: (a.y + b.y) / 2 - 8 + wob() }, b], .7, 'rgba(255,244,227,.4)');
+    }
+    for (let y = .3; y < P.GOAL_H; y += .33)
+      line([at(-half, y, .6), { x: W / 2 + wob(), y: at(0, y, .9).y + wob() }, at(half, y, .6)], .7, 'rgba(255,244,227,.4)');
+    line([at(-half, 0), at(-half, P.GOAL_H), at(half, P.GOAL_H), at(half, 0)], 5, '#fff4e3');
+    ctx.restore();
+  }
+
+  function target(t, time) {
+    const p = project(t.x, t.y, Physics.GOAL_Z), r = t.r * p.s * (1 + Math.sin(time * 5) * .06);
+    ['#ff6f91', '#fff4e3', '#ff6f91', '#fff4e3'].forEach((c, i) => ellipse(ctx, p.x, p.y, r * (1 - i * .23), r * (1 - i * .23), c));
+  }
+  function ring(t) {
+    const p = project(t.x, t.y, Physics.GOAL_Z);
+    ctx.beginPath(); ctx.arc(p.x, p.y, t.r * p.s, 0, 7);
+    ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(255,209,102,.35)'; ctx.stroke();
+    ctx.lineWidth = 3.5; ctx.strokeStyle = '#ffd166'; ctx.stroke();
+  }
+
+  /* The cat keeper: k = {x, y}, dive = -1..1 */
+  function cat(k, dive, mood) {
+    const base = project(k.x, 0, Physics.GOAL_Z - .2), s = base.s / 42;
+    const lift = Math.abs(dive) * (k.y - .8) * base.s;
+    ellipse(ctx, base.x, base.y, 20 * s, 4 * s, 'rgba(30,10,50,.25)');
+    ctx.save();
+    ctx.translate(base.x, base.y - 26 * s - lift);
+    ctx.rotate(dive * 1.05);
+    ctx.scale(s, s);
+    ctx.lineCap = 'round';
+    const limb = (x1, y1, x2, y2, w) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo((x1 + x2) / 2, y1 + 4, x2, y2); ctx.lineWidth = w; ctx.strokeStyle = '#f59a4a'; ctx.stroke(); };
+    limb(12, 14, 26, 8 + Math.sin(performance.now() / 250) * 5, 6);                  // tail
+    limb(-7, 16, -9, 25, 9); limb(7, 16, 9, 25, 9);                                  // legs
+    const up = mood === 'sad' ? 16 : -20;
+    limb(-12, 0, -25, up, 8); limb(12, 0, 25, up, 8);                                // arms
+    ellipse(ctx, -26, up - 1, 7, 7, '#9be7c4'); ellipse(ctx, 26, up - 1, 7, 7, '#9be7c4'); // gloves
+    ellipse(ctx, 0, 6, 15, 17, '#f59a4a'); ellipse(ctx, 0, 10, 9, 11, '#fff4e3');
+    [-1, 1].forEach(d => {
+      ctx.fillStyle = '#f59a4a'; ctx.beginPath(); ctx.moveTo(d * 16, -16); ctx.lineTo(d * 14, -37); ctx.lineTo(d * 3, -28); ctx.fill();
+      ctx.fillStyle = '#ff9fb2'; ctx.beginPath(); ctx.moveTo(d * 13, -21); ctx.lineTo(d * 12.5, -31); ctx.lineTo(d * 7, -27); ctx.fill();
+    });
+    ellipse(ctx, 0, -16, 18, 15, '#f59a4a'); ellipse(ctx, 0, -11, 10, 7, '#fff4e3');
+    face(0, -18, 7, mood);
+    ellipse(ctx, 0, -13, 2.2, 1.6, '#d9536f');
+    ctx.strokeStyle = 'rgba(70,30,60,.6)'; ctx.lineWidth = .8;
+    [-1, 1].forEach(d => [-2, 2].forEach(o => { ctx.beginPath(); ctx.moveTo(d * 8, -11 + o / 2); ctx.lineTo(d * 21, -11 + o * 1.8); ctx.stroke(); }));
+    ctx.restore();
+  }
+
+  function face(x, y, gap, mood) {
+    ctx.strokeStyle = '#3b2358'; ctx.lineWidth = 1.8;
+    [-gap, gap].forEach(dx => {
+      if (mood === 'happy') { ctx.beginPath(); ctx.arc(x + dx, y + 1, 3, Math.PI, 0); ctx.stroke(); }
+      else if (mood === 'sad') { ctx.beginPath(); ctx.arc(x + dx, y - 1, 3, 0, Math.PI); ctx.stroke(); }
+      else { ellipse(ctx, x + dx, y, 2.6, 3.2, '#3b2358'); ellipse(ctx, x + dx + .9, y - 1.1, .9, .9, '#fff'); }
+    });
+  }
+
+  function penguin(x, jump, i, time) {
+    const ground = project(x, 0, Physics.WALL_Z), p = project(x, jump, Physics.WALL_Z);
+    const s = p.s * Physics.PENGUIN_H / 60;
+    ellipse(ctx, ground.x, ground.y, 17 * s, 4 * s, 'rgba(30,10,50,.28)');
+    ctx.save(); ctx.translate(p.x, p.y); ctx.scale(s * .8, s);
+    ctx.rotate(Math.sin(time * 4 + i * 2) * .03);
+    ellipse(ctx, -7, -2, 7, 3, '#ffb14e'); ellipse(ctx, 7, -2, 7, 3, '#ffb14e');
+    ellipse(ctx, -15, -25, 4, 13, '#3f4a85', .35); ellipse(ctx, 15, -25, 4, 13, '#3f4a85', -.35);
+    ellipse(ctx, 0, -30, 16, 29, '#3f4a85');
+    ellipse(ctx, 0, -23, 11.5, 20, '#fff4e3'); ellipse(ctx, -5, -44, 7, 8, '#fff4e3'); ellipse(ctx, 5, -44, 7, 8, '#fff4e3');
+    face(0, -45, 5, jump > .1 ? 'happy' : '');
+    ctx.fillStyle = '#ffb14e'; ctx.beginPath(); ctx.moveTo(-4, -40); ctx.lineTo(4, -40); ctx.lineTo(0, -35); ctx.fill();
+    ellipse(ctx, -9, -38, 2.6, 1.8, 'rgba(255,111,145,.6)'); ellipse(ctx, 9, -38, 2.6, 1.8, 'rgba(255,111,145,.6)');
+    ctx.fillStyle = i % 2 ? '#ff6f91' : '#ffd166'; ctx.fillRect(-13, -33, 26, 5); ctx.fillRect(5, -30, 5, 11);
+    ctx.restore();
+  }
+
+  function ball(b, spin) {
+    const p = project(b.x, b.y, b.z), g = project(b.x, 0, b.z), r = Physics.BALL_R * p.s;
+    ellipse(ctx, g.x, g.y + 2, r, r * .3, 'rgba(30,10,50,.3)');
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(spin);
+    ellipse(ctx, 0, 0, r, r, '#fff4e3');
+    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.clip();
+    ellipse(ctx, 0, 0, r * .34, r * .34, '#ff6f91');
+    for (let i = 0; i < 5; i++) { const a = i * Math.PI * .4; ellipse(ctx, Math.cos(a) * r * .95, Math.sin(a) * r * .95, r * .3, r * .3, '#7a5aa8'); }
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.strokeStyle = '#3b2358'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.restore();
+  }
+
+  /* Dotted preview of the whole flight, plus a marker where it ends */
+  function preview(aim, wind) {
+    for (let i = 2; i <= 22; i++) {
+      const b = Physics.ballAt(aim, wind, i / 22), p = project(b.x, b.y, b.z);
+      ellipse(ctx, p.x, p.y, 3.4 - i * .07, 3.4 - i * .07, `rgba(255,244,227,${.95 - i * .015})`);
+    }
+    const e = Physics.ballAt(aim, wind, 1), p = project(e.x, e.y, e.z);
+    const off = Math.abs(e.x) > Physics.GOAL_W / 2 || e.y > Physics.GOAL_H;
+    const color = off ? '#ff6f91' : '#ffffff';
+    ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, 7); ctx.lineWidth = 2; ctx.strokeStyle = color; ctx.stroke();
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => line([{ x: p.x + dx * 5, y: p.y + dy * 5 }, { x: p.x + dx * 14, y: p.y + dy * 14 }], 2, color));
+  }
+
+  /* Little bunny fan in the corner that reacts to each kick */
+  function fan(mood, time) {
+    const x = 36, y = H - 78 - (mood === 'happy' ? Math.abs(Math.sin(time * 9)) * 10 : 0);
+    ellipse(ctx, x, y, 27, 27, mood === 'happy' ? '#9be7c4' : mood === 'sad' ? '#ff6f91' : '#ffd166');
+    ellipse(ctx, x, y, 24, 24, '#5d3668');
+    ellipse(ctx, x - 7, y - 11, 5, 13, '#fff4e3', -.2); ellipse(ctx, x + 7, y - 11, 5, 13, '#fff4e3', .2);
+    ellipse(ctx, x - 7, y - 11, 2, 9, '#ff9fb2', -.2); ellipse(ctx, x + 7, y - 11, 2, 9, '#ff9fb2', .2);
+    ellipse(ctx, x, y + 6, 15, 13, '#fff4e3');
+    face(x, y + 3, 6, mood);
+    ellipse(ctx, x, y + 9, 2, 1.5, '#d9536f');
+  }
+
+  function draw(state) {
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (!back) { ctx.restore(); back = makeBackground(); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); }
+    ctx.drawImage(back, 0, 0); ctx.restore();
+    const { time, level, keeper, shot, mods } = state;
+    fairyLights(time);
+    goal(state.shake);
+    if (state.ring) ring(state.ring);
+    if (state.target) target(state.target, time);
+    const t = shot ? shot.t : 0, b = state.ball;
+    const behindGoal = b.z > Physics.GOAL_Z - .3, behindWall = b.z > Physics.WALL_Z;
+    cat(keeper, keeper.dive, keeper.mood);
+    if (behindGoal || behindWall) ball(b, state.spin);
+    const jump = shot ? Physics.jumpAt(level, mods, Math.min(t, 1)) : 0;
+    state.wall.forEach((x, i) => penguin(x, jump, i, time));
+    if (!behindWall && !behindGoal) ball(b, state.spin);
+    if (!shot && state.aim) preview(state.aim, state.wind);
+    if (!shot && state.ready && !state.aim) {
+      const p = project(0, Physics.BALL_R, 0), pulse = (time * .8) % 1;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 34 + pulse * 12, 0, 7); ctx.strokeStyle = `rgba(255,244,227,${1 - pulse})`; ctx.lineWidth = 2.5; ctx.stroke();
+    }
+    if (state.swipe && state.swipe.length > 1) line(state.swipe, 6, 'rgba(255,244,227,.45)');
+    state.bits.forEach(c => { ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.a); ctx.fillStyle = c.color; ctx.fillRect(-4, -2, 8, 4); ctx.restore(); });
+    if (state.playing) fan(state.fanMood, time);
+  }
+
+  /* Top-down radar for laptop players */
+  function drawRadar(state) {
+    if (!radar.offsetParent) return;
+    const X = x => 120 + x * 22, Z = z => 296 - z * 16.5, P = Physics;
+    rx.clearRect(0, 0, 240, 320);
+    rx.strokeStyle = 'rgba(155,231,196,.25)'; rx.lineWidth = 1;
+    [60, 120, 180, 240].forEach(r => { rx.beginPath(); rx.arc(X(0), Z(0), r, Math.PI, 0); rx.stroke(); });
+    rx.strokeStyle = '#fff4e3'; rx.lineWidth = 3;
+    rx.beginPath(); rx.moveTo(X(-3.5), Z(16) - 10); rx.lineTo(X(-3.5), Z(16)); rx.moveTo(X(3.5), Z(16) - 10); rx.lineTo(X(3.5), Z(16)); rx.stroke();
+    state.wall.forEach(x => ellipse(rx, X(x), Z(P.WALL_Z), P.PENGUIN_W * 11, 5, '#8fa0ff'));
+    ellipse(rx, X(state.keeper.x), Z(15.6), 10, 7, '#f59a4a');
+    if (state.aim && !state.shot) {
+      rx.beginPath();
+      for (let i = 0; i <= 30; i++) { const b = P.ballAt(state.aim, state.wind, i / 30); i ? rx.lineTo(X(b.x), Z(b.z)) : rx.moveTo(X(b.x), Z(b.z)); }
+      rx.setLineDash([5, 4]); rx.strokeStyle = '#ffd166'; rx.lineWidth = 2; rx.stroke(); rx.setLineDash([]);
+    }
+    ellipse(rx, X(state.ball.x), Z(state.ball.z), 6, 6, '#ff6f91');
+    if (state.wind) { rx.fillStyle = '#9be7c4'; rx.font = 'bold 12px sans-serif'; rx.fillText(`wind ${state.wind > 0 ? '→' : '←'} ${Math.abs(state.wind).toFixed(1)}`, 10, 18); }
+  }
+
+  return { resize, draw, drawRadar, project, unprojectGoal, toLogical };
+})();
+</script>
+  <script>
+/* Controls. Touch/pen: swipe, and the bow of the swipe bends the ball.
+   Mouse: hover to aim, wheel or A/D to bend, click to kick. */
+const Input = (() => {
+  const canvas = document.getElementById('game');
+  const MIN_SWIPE = 45;      // shorter drags cancel the kick
+  const GAIN = 1.15;         // a short thumb movement still reaches the corners
+  let api = null, path = null, bend = 0, mouse = null;
+
+  const ballScreen = () => Render.project(0, Physics.BALL_R, 0);
+
+  /* Turn a swipe into an aim: end point = target, sideways bulge = bend */
+  function fromSwipe(points) {
+    const a = points[0], z = points[points.length - 1];
+    const dx = z.x - a.x, dy = z.y - a.y, len = Math.hypot(dx, dy);
+    if (len < MIN_SWIPE || dy > -30) return null;
+    let bulge = 0;
+    for (const p of points) {
+      const d = ((p.x - a.x) * -dy + (p.y - a.y) * dx) / len;   // + means right of the straight line
+      if (Math.abs(d) > Math.abs(bulge)) bulge = d;
+    }
+    bulge = Math.sign(bulge) * Math.max(0, Math.abs(bulge) - 7); // ignore small wobbles
+    const o = ballScreen();
+    const goal = Render.unprojectGoal(o.x + dx * GAIN, o.y + dy * GAIN);
+    return { x: goal.x, y: goal.y, bend: bulge / 32 };
+  }
+
+  function mouseAim() {
+    if (!mouse || mouse.y > ballScreen().y - 40) return null;
+    const g = Render.unprojectGoal(mouse.x, mouse.y);
+    return { x: g.x, y: g.y, bend };
+  }
+
+  function setBend(v) {
+    bend = Math.max(-Physics.MAX_BEND, Math.min(Physics.MAX_BEND, v));
+    document.getElementById('bend-dot').style.left = 50 + bend / Physics.MAX_BEND * 50 + '%';
+    if (mouse) api.aim(mouseAim());
+  }
+
+  function init(handlers) {
+    api = handlers;
+    canvas.addEventListener('pointerdown', e => {
+      if (!api.ready()) return;
+      const p = Render.toLogical(e.clientX, e.clientY);
+      if (e.pointerType === 'mouse') {
+        if (e.button === 0) { mouse = p; api.kick(mouseAim()); }
+        return;
+      }
+      const o = ballScreen();
+      if (Math.hypot(p.x - o.x, p.y - o.y) > 110) return;        // generous grab area around the ball
+      canvas.setPointerCapture(e.pointerId);
+      path = [p];
+    });
+    canvas.addEventListener('pointermove', e => {
+      const p = Render.toLogical(e.clientX, e.clientY);
+      if (e.pointerType === 'mouse') { mouse = p; if (api.ready()) api.aim(mouseAim()); return; }
+      if (!path || !e.isPrimary) return;
+      path.push(p);
+      api.aim(fromSwipe(path), path);
+    });
+    canvas.addEventListener('pointerup', () => {
+      if (!path) return;
+      const aim = fromSwipe(path);
+      path = null;
+      if (aim && api.ready()) api.kick(aim); else api.aim(null);
+    });
+    canvas.addEventListener('pointercancel', () => { path = null; api.aim(null); });
+    canvas.addEventListener('wheel', e => { e.preventDefault(); if (api.ready()) setBend(bend + Math.sign(e.deltaY) * .25); }, { passive: false });
+    canvas.addEventListener('contextmenu', e => { e.preventDefault(); if (api.ready()) setBend(0); });
+    window.addEventListener('keydown', e => {
+      const k = e.key.toLowerCase();
+      if (k === 'escape') api.pause();
+      if (!api.ready()) return;
+      if (k === 'a' || k === 'arrowleft') setBend(bend - .25);
+      if (k === 'd' || k === 'arrowright') setBend(bend + .25);
+      if (k === ' ') { e.preventDefault(); api.kick(mouseAim()); }
+    });
+  }
+
+  return { init, reset() { path = null; setBend(0); } , refresh() { if (mouse && !path) api.aim(mouseAim()); } };
+})();
+</script>
+  <script>
+/* Game flow: levels, kicks, scoring, combo, power-ups and screens. */
+(() => {
+  const $ = id => document.getElementById(id);
+  const P = Physics;
+  const newRun = () => ({ score: 0, streak: 0, goals: 0, curves: 0, corners: 0, best: 0, shots: 0, mods: {} });
+
+  let save = { unlocked: 1, stars: [] };
+  try { save = Object.assign(save, JSON.parse(localStorage.getItem('paws-save'))); } catch (e) {}
+  const store = () => { try { localStorage.setItem('paws-save', JSON.stringify(save)); } catch (e) {} };
+
+  const state = {
+    index: 0, level: LEVELS[0], run: newRun(), atStart: newRun(), mods: {},
+    time: 0, mode: 'menu', playing: false, ready: false,
+    keeper: { x: 0, y: 1, dive: 0, mood: '' }, ball: { x: 0, y: P.BALL_R, z: 0 }, wall: [],
+    shot: null, aim: null, swipe: null, wind: 0, spin: 0, shake: 0, bits: [], fanMood: '',
+    target: null, ring: null, made: 0, left: 0, pause: 0, pendingPower: 0
+  };
+
+  /* ---------- screens ---------- */
+  function show(name) {
+    ['menu', 'levels', 'help', 'power', 'pause', 'result'].forEach(n => $('screen-' + n).classList.toggle('hidden', n !== name));
+    state.mode = name || 'play';
+    state.playing = !name || name === 'power' || name === 'pause';
+    $('hud').classList.toggle('hidden', !!name);
+    if (name) { $('hint').classList.add('hidden'); $('banner').classList.add('hidden'); }
+  }
+
+  function levelGrid() {
+    $('level-grid').innerHTML = LEVELS.map((l, i) => {
+      const s = save.stars[i] || 0;
+      return `<button data-level="${i}" ${i >= save.unlocked ? 'disabled' : ''}><b>${i >= save.unlocked ? '🔒' : i + 1}</b>${l.name}<em>${'★'.repeat(s)}${'☆'.repeat(3 - s)}</em></button>`;
+    }).join('');
+  }
+
+  /* ---------- level setup ---------- */
+  function startLevel(i, keepRun) {
+    if (!keepRun) state.run = newRun();
+    state.index = i;
+    state.level = LEVELS[i];
+    state.atStart = JSON.parse(JSON.stringify(state.run));
+    state.mods = state.run.mods;
+    state.made = 0;
+    state.left = state.level.kicks;
+    state.pendingPower = 0;
+    state.bits = [];
+    show(null);
+    nextKick();
+  }
+  function retry() {
+    state.run = JSON.parse(JSON.stringify(state.atStart));
+    startLevel(state.index, true);
+  }
+
+  function nextKick() {
+    const l = state.level;
+    state.shot = null; state.aim = null; state.swipe = null;
+    state.ball = { x: 0, y: P.BALL_R, z: 0 };
+    state.keeper = { x: P.keeperIdle(l, state.time), y: 1, dive: 0, mood: '' };
+    state.fanMood = '';
+    state.wind = l.wind ? l.wind * (Math.random() < .5 ? -1 : 1) : 0;
+    const side = Math.random() < .5 ? -1 : 1;
+    state.target = l.target ? { x: side * 2.75, y: 1.9, r: .42 } : null;
+    state.ring = l.ring ? { x: -side * (1.2 + Math.random() * 1.2), y: 1.2 + Math.random() * .6, r: .5 } : null;
+    state.ready = true;
+    $('banner').classList.add('hidden');
+    Input.reset();
+    hint();
+    hud();
+  }
+
+  function hint() {
+    const touch = matchMedia('(pointer: coarse)').matches;
+    const tips = [
+      touch ? 'Swipe up from the ball. Bow your swipe to bend it' : 'Aim with the mouse, scroll to bend, click to kick',
+      'Go over the penguins, or bend around them',
+      'The cat is pacing. Time your kick!',
+      'Penguins hop now. Bend around them. Bullseye = bonus',
+      'The wall slides. Wait for a gap',
+      'Shoot through the gold hoop for bonus points',
+      'Wind pushes the ball. The dotted line includes it',
+      'Final level. You have got this!'
+    ];
+    $('hint').textContent = tips[state.index];
+    $('hint').classList.remove('hidden');
+  }
+
+  function hud() {
+    const r = state.run;
+    $('hud-level').textContent = 'LEVEL ' + (state.index + 1);
+    $('hud-score').textContent = r.score.toLocaleString();
+    $('hud-goals').textContent = `${state.made}/${state.level.goals}`;
+    $('hud-kicks').textContent = state.left;
+    $('hud-combo').textContent = r.streak > 1 ? `Combo x${multiplier(r.streak)}` : '';
+    $('hud-wind').textContent = state.wind ? `Wind ${state.wind > 0 ? '→' : '←'} ${Math.abs(state.wind).toFixed(1)}` : '';
+    $('hud-powers').textContent = POWERS.filter(p => r.mods[p.id]).map(p => p.icon).join('');
+  }
+
+  /* ---------- kicking and scoring ---------- */
+  const multiplier = streak => Math.min(4, 1 + .5 * Math.max(0, streak - 1));
+
+  function kick(raw) {
+    if (!state.ready || !raw) return;
+    const aim = P.assist(raw, state.wind);
+    state.ready = false; state.aim = null; state.swipe = null;
+    state.left--; state.run.shots++;
+    state.shot = { aim, t: 0, wallAt: state.time, checkedWall: false, result: null, after: 0, through: false };
+    $('hint').classList.add('hidden');
+    Sound.kick();
+    hud();
+  }
+
+  function resolve(result) {
+    const s = state.shot, r = state.run, m = r.mods, l = state.level;
+    s.result = result;
+    const end = P.ballAt(s.aim, state.wind, 1);
+    if (result === 'goal') {
+      r.streak++; r.goals++; state.made++;
+      const tags = [];
+      let pts = 100 + Math.round(Math.abs(end.x) * 12 + end.y * 10);
+      if (Math.abs(s.aim.bend) > .5) { pts += 40; r.curves++; tags.push('CURVE'); }
+      if (l.wall && Math.abs(s.aim.bend) > .5) { const b = P.ballAt(s.aim, state.wind, P.WALL_Z / P.GOAL_Z); if (b.y < P.PENGUIN_H + l.wall.jump) { pts += 60; tags.push('AROUND THE WALL'); } }
+      if (Math.abs(end.x) > 2.4 && end.y > 1.7) { pts += 80; r.corners++; tags.push('TOP CORNER'); }
+      const bonus = m.lucky ? 2 : 1;
+      if (state.target && Math.hypot(end.x - state.target.x, end.y - state.target.y) < state.target.r + P.BALL_R) { pts += 150 * bonus; tags.push('BULLSEYE'); }
+      if (state.ring && Math.hypot(end.x - state.ring.x, end.y - state.ring.y) < state.ring.r) { pts += 120 * bonus; tags.push('THROUGH THE HOOP'); }
+      let mult = multiplier(r.streak);
+      if (m.sparks) { mult *= 2; delete m.sparks; }
+      if (m.paws && r.goals % 5 === 0) mult *= 3;
+      pts = Math.round(pts * mult);
+      r.score += pts; r.best = Math.max(r.best, pts);
+      if (r.goals % 3 === 0) state.pendingPower++;
+      banner('GOAL!', `+${pts}${mult > 1 ? ` (x${mult})` : ''}`, tags.join(' · '));
+      state.fanMood = 'happy'; state.keeper.mood = 'sad'; state.shake = 1;
+      confetti(); Sound.goal();
+    } else {
+      if (m.cushion) delete m.cushion; else r.streak = 0;
+      const text = { save: ['SAVED!', 'The cat got it'], wall: ['BLOCKED!', 'Penguin power'], wide: ['MISSED', 'Just wide'], post: ['CLANG!', 'Off the post'] }[result];
+      banner(text[0], text[1], '', true);
+      state.fanMood = 'sad'; state.keeper.mood = 'happy';
+      if (result === 'save') Sound.save(); else if (result === 'wide') Sound.miss(); else Sound.thud();
+    }
+    hud();
+  }
+
+  function banner(title, sub, tags, miss) {
+    const b = $('banner');
+    b.querySelector('h2').textContent = title;
+    b.querySelector('p').textContent = sub;
+    b.querySelector('span').textContent = tags;
+    b.classList.toggle('miss', !!miss);
+    b.classList.remove('hidden');
+  }
+
+  function confetti() {
+    const colors = ['#ff6f91', '#ffd166', '#9be7c4', '#8fa0ff', '#fff4e3'];
+    for (let i = 0; i < 90; i++) state.bits.push({ x: Math.random() * 360, y: -Math.random() * 200, vx: (Math.random() - .5) * 60, vy: 120 + Math.random() * 180, a: Math.random() * 6, color: colors[i % 5] });
+  }
+
+  /* ---------- after each kick ---------- */
+  function afterKick() {
+    const won = state.made >= state.level.goals;
+    const lost = !won && state.left < state.level.goals - state.made;
+    $('banner').classList.add('hidden');
+    if (state.pendingPower && !lost) return offerPowers();
+    if (won || lost) return finish(won);
+    nextKick();
+  }
+
+  function offerPowers() {
+    state.pendingPower--;
+    const lastLevelDone = state.index === LEVELS.length - 1 && state.made >= state.level.goals;
+    if (lastLevelDone) return finish(true);
+    const pool = POWERS.filter(p => !state.run.mods[p.id] && !(p.id === 'nap' && !state.level.wall));
+    pool.sort(() => Math.random() - .5);
+    $('power-list').innerHTML = pool.slice(0, 3).map(p => `<button data-power="${p.id}"><span>${p.icon}</span><div>${p.name}<small>${p.text}</small></div></button>`).join('');
+    state.shot = null;
+    show('power');
+    state.pickedAt = performance.now();
+  }
+
+  function takePower(id) {
+    if (performance.now() - state.pickedAt < 500) return;     // stops accidental taps
+    Sound.pick();
+    if (id === 'spare') state.left++; else state.run.mods[id] = true;
+    show(null);
+    afterKick();
+  }
+
+  function finish(won) {
+    const l = state.level, r = state.run, last = state.index === LEVELS.length - 1;
+    const stars = !won ? 0 : state.left >= 2 ? 3 : state.left === 1 ? 2 : 1;
+    if (won) {
+      save.stars[state.index] = Math.max(save.stars[state.index] || 0, stars);
+      save.unlocked = Math.max(save.unlocked, Math.min(LEVELS.length, state.index + 2));
+      store();
+    }
+    $('result-title').textContent = !won ? 'Out of kicks' : last ? 'Rooftop Champion!' : `${l.name} cleared!`;
+    $('result-stars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    const accuracy = r.shots ? Math.round(r.goals / r.shots * 100) : 0;
+    $('result-stats').innerHTML = [['Score', r.score.toLocaleString()], ['Goals', r.goals], ['Accuracy', accuracy + '%'], ['Curve goals', r.curves], ['Top corners', r.corners], ['Best shot', r.best]]
+      .map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join('');
+    $('btn-next').classList.toggle('hidden', !won || last);
+    state.shot = null; state.ready = false;
+    show('result');
+  }
+
+  /* ---------- main loop ---------- */
+  function update(dt) {
+    state.time += dt;
+    state.shake = Math.max(0, state.shake - dt * 1.6);
+    state.bits.forEach(c => { c.x += c.vx * dt; c.y += c.vy * dt; c.a += dt * 6; });
+    state.bits = state.bits.filter(c => c.y < 900);
+    const l = state.level, m = state.mods, s = state.shot, k = state.keeper;
+    if (!s) {
+      if (state.mode !== 'result') { k.x = P.keeperIdle(l, state.time); k.dive = 0; state.wall = P.wallAt(l, m, state.time); }
+      return;
+    }
+    state.spin += dt * (6 + s.aim.bend * 4) * (s.result ? .3 : 1);
+    if (!s.result) {
+      s.t = Math.min(1, s.t + dt / P.FLIGHT);
+      P.stepKeeper(l, m, k, s.aim, state.wind, s.t, dt);
+      state.ball = P.ballAt(s.aim, state.wind, s.t);
+      const end = P.ballAt(s.aim, state.wind, 1);
+      const lean = Math.max(-1, Math.min(1, (end.x - k.x) * .8));
+      if (s.t * P.FLIGHT > l.keeper.react) k.dive += (lean - k.dive) * Math.min(1, dt * 6);
+      if (!s.checkedWall && s.t >= P.WALL_Z / P.GOAL_Z) {
+        s.checkedWall = true;
+        if (P.wallHit(l, m, s.aim, state.wind, s.wallAt)) return resolve('wall');
+      }
+      if (s.t >= 1) resolve(P.atGoalLine(s.aim, state.wind, k));
+    } else {
+      s.after += dt;
+      const b = state.ball;
+      if (s.result === 'goal') { b.z = Math.min(P.GOAL_Z + 1.2, b.z + dt * 6); b.y = Math.max(P.BALL_R, b.y - dt * s.after * 9); }
+      else if (s.result === 'wide') { b.z += dt * 10; }
+      else { b.z = Math.max(2, b.z - dt * 6); b.x += dt * (b.x < k.x ? -2.5 : 2.5); b.y = Math.max(P.BALL_R, b.y + dt * (2 - s.after * 9)); }
+      if (s.after > 1.35) afterKick();
+    }
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(.033, (now - last) / 1000);
+    last = now;
+    if (state.mode !== 'pause' && state.mode !== 'power') {
+      update(dt);
+      /* wall keeps moving while aiming with a still mouse, so refresh the preview */
+      if (state.ready && state.mode === 'play' && !state.swipe) Input.refresh();
+    }
+    Render.draw(state);
+    Render.drawRadar(state);
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- events ---------- */
+  function pause() {
+    if (state.mode === 'play') show('pause');
+    else if (state.mode === 'pause') { show(null); if (state.ready) hint(); }
+  }
+  const soundLabels = () => document.querySelectorAll('.sound-label').forEach(b => b.textContent = 'Sound: ' + (Sound.on ? 'on' : 'off'));
+  const actions = {
+    play: () => startLevel(Math.min(save.unlocked, LEVELS.length) - 1),
+    levels: () => { levelGrid(); show('levels'); },
+    help: () => show('help'),
+    menu: () => { state.shot = null; state.ready = false; state.aim = null; state.ball = { x: 0, y: P.BALL_R, z: 0 }; show('menu'); },
+    resume: pause,
+    retry,
+    next: () => startLevel(state.index + 1, true),
+    sound: () => { Sound.toggle(); soundLabels(); }
+  };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    Sound.unlock();
+    b.blur();
+    if (b.id === 'btn-pause') pause();
+    else if (b.dataset.action) actions[b.dataset.action]();
+    else if (b.dataset.level) startLevel(+b.dataset.level);
+    else if (b.dataset.power) takePower(b.dataset.power);
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && state.mode === 'play') show('pause'); });
+  window.addEventListener('resize', Render.resize);
+
+  Input.init({
+    ready: () => state.ready && state.mode === 'play',
+    aim: (aim, path) => { state.aim = aim && P.assist(aim, state.wind); state.swipe = path || null; },
+    kick,
+    pause
+  });
+  soundLabels();
+  Render.resize();
+  requestAnimationFrame(frame);
+  window.__paws = state;                       // handy for debugging in the console
+})();
+</script>
+</body>
+</html>

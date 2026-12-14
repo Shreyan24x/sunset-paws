@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#3b2358">
+  <title>Sunset Paws — Rooftop Free Kicks</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main id="app">
+    <section id="stage">
+      <canvas id="game" aria-label="Free kick game"></canvas>
+
+      <header id="hud" class="hidden">
+        <button class="round" id="btn-pause" aria-label="Pause">❚❚</button>
+        <div class="pill"><small id="hud-level">LEVEL 1</small><b id="hud-score">0</b></div>
+        <div class="pill center"><small>GOALS</small><b id="hud-goals">0/2</b></div>
+        <div class="pill center"><small>KICKS</small><b id="hud-kicks">5</b></div>
+        <div id="hud-extra"><span id="hud-combo"></span><span id="hud-wind"></span><span id="hud-powers"></span></div>
+      </header>
+
+      <div id="hint" class="hidden"></div>
+      <div id="banner" class="hidden"><h2></h2><p></p><span></span></div>
+
+      <div class="screen" id="screen-menu">
+        <h1>Sunset<br>Paws</h1>
+        <p class="tag">Rooftop free kicks</p>
+        <button class="big" data-action="play">Play</button>
+        <button data-action="levels">Levels</button>
+        <button data-action="help">How to play</button>
+        <button data-action="sound" class="ghost sound-label">Sound: on</button>
+      </div>
+
+      <div class="screen hidden" id="screen-levels">
+        <h2>Levels</h2>
+        <div id="level-grid"></div>
+        <button data-action="menu" class="ghost">Back</button>
+      </div>
+
+      <div class="screen hidden" id="screen-help">
+        <h2>How to play</h2>
+        <div class="card">
+          <p><b>Phone:</b> swipe from the ball to where you want to shoot. Bow your swipe left or right to bend it. The dotted line shows the path. Drag back to the ball to cancel.</p>
+          <p><b>Laptop:</b> point with the mouse, scroll (or press A / D) to bend, click (or Space) to kick. The radar shows the top view.</p>
+          <p>Score the goals needed before your kicks run out. Goals in a row raise your combo. Every 3 goals you pick a power-up.</p>
+        </div>
+        <button data-action="menu" class="ghost">Back</button>
+      </div>
+
+      <div class="screen hidden" id="screen-power">
+        <h2>Pick a power-up</h2>
+        <div id="power-list"></div>
+      </div>
+
+      <div class="screen hidden" id="screen-pause">
+        <h2>Paused</h2>
+        <button class="big" data-action="resume">Resume</button>
+        <button data-action="retry">Restart level</button>
+        <button data-action="sound" class="ghost sound-label">Sound: on</button>
+        <button data-action="menu" class="ghost">Menu</button>
+      </div>
+
+      <div class="screen hidden" id="screen-result">
+        <h2 id="result-title"></h2>
+        <div id="result-stars"></div>
+        <div class="card" id="result-stats"></div>
+        <button class="big" data-action="next" id="btn-next">Next level</button>
+        <button data-action="retry">Replay level</button>
+        <button data-action="menu" class="ghost">Menu</button>
+      </div>
+    </section>
+
+    <aside id="side">
+      <h3>Radar</h3>
+      <canvas id="radar" width="240" height="320"></canvas>
+      <div id="bend"><span>Bend</span><div><i id="bend-dot"></i></div></div>
+      <ul>
+        <li><kbd>Mouse</kbd> aim</li>
+        <li><kbd>Wheel</kbd> or <kbd>A</kbd><kbd>D</kbd> bend</li>
+        <li><kbd>Right click</kbd> straighten</li>
+        <li><kbd>Click</kbd> or <kbd>Space</kbd> kick</li>
+      </ul>
+    </aside>
+  </main>
+
+  <!-- Plain scripts (no modules) so the game runs by double-clicking this file -->
+  <script src="js/levels.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
