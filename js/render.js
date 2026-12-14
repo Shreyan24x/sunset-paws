@@ -246,7 +246,7 @@ const Render = (() => {
     const jump = shot ? Physics.jumpAt(level, mods, Math.min(t, 1)) : 0;
     state.wall.forEach((x, i) => penguin(x, jump, i, time));
     if (!behindWall && !behindGoal) ball(b, state.spin);
-    if (!shot && state.aim && !state.swipe) preview(state.aim, state.wind);
+    if (!shot && state.aim) preview(state.aim, state.wind);
     if (!shot && state.ready && !state.aim) {
       const p = project(0, Physics.BALL_R, 0), pulse = (time * .8) % 1;
       ctx.beginPath(); ctx.arc(p.x, p.y, 34 + pulse * 12, 0, 7); ctx.strokeStyle = `rgba(255,244,227,${1 - pulse})`; ctx.lineWidth = 2.5; ctx.stroke();

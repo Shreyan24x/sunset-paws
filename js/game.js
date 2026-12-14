@@ -77,7 +77,7 @@
       'Penguins hop now. Bend around them. Bullseye = bonus',
       'The wall slides. Wait for a gap',
       'Shoot through the gold hoop for bonus points',
-      touch ? 'Wind pushes the ball. Aim a little against it' : 'Wind pushes the ball. The dotted line includes it',
+      'Wind pushes the ball. The dotted line includes it',
       'Final level. You have got this!'
     ];
     $('hint').textContent = tips[state.index];
